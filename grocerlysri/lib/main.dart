@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/alias_mapping_screen.dart';
 import 'screens/barcode_lookup_screen.dart';
+import 'screens/basket_optimizer_screen.dart';
 import 'screens/price_comparison_screen.dart';
 import 'screens/receipt_history_screen.dart';
 import 'screens/receipt_upload_screen.dart';
@@ -176,6 +177,7 @@ class _HomeShellState extends State<HomeShell> {
     'Price Comparison',
     'Barcode Lookup',
     'Staple Alerts',
+    'Where to Buy',
   ];
 
   static const _screens = [
@@ -185,6 +187,7 @@ class _HomeShellState extends State<HomeShell> {
     PriceComparisonScreen(),
     BarcodeLookupScreen(),
     StapleWatchScreen(),
+    BasketOptimizerScreen(),
   ];
 
   @override
@@ -211,6 +214,7 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(icon: Icon(Icons.compare_arrows), label: 'Prices'),
           NavigationDestination(icon: Icon(Icons.qr_code_scanner), label: 'Scan'),
           NavigationDestination(icon: Icon(Icons.notifications), label: 'Alerts'),
+          NavigationDestination(icon: Icon(Icons.shopping_basket), label: 'Basket'),
         ],
       ),
     );
