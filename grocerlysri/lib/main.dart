@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'screens/alias_mapping_screen.dart';
+import 'screens/price_comparison_screen.dart';
+import 'screens/receipt_history_screen.dart';
 import 'screens/receipt_upload_screen.dart';
 
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
@@ -7,11 +10,38 @@ const _supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (_supabaseUrl.isEmpty || _supabasePublishableKey.isEmpty) {
+    runApp(const _ConfigErrorApp());
+    return;
+  }
   await Supabase.initialize(
     url: _supabaseUrl,
     publishableKey: _supabasePublishableKey,
   );
   runApp(const GrocerlySriApp());
+}
+
+class _ConfigErrorApp extends StatelessWidget {
+  const _ConfigErrorApp();
+
+  @override
+  Widget build(BuildContext context) {
+    return const MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY.\n'
+              'Pass them via --dart-define when running Flutter.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class GrocerlySriApp extends StatelessWidget {
@@ -39,7 +69,7 @@ class AuthGate extends StatelessWidget {
       builder: (context, snapshot) {
         final session = snapshot.data?.session;
         if (session == null) return const SignInScreen();
-        return const ReceiptUploadScreen();
+        return const HomeShell();
       },
     );
   }
@@ -58,6 +88,13 @@ class _SignInScreenState extends State<SignInScreen> {
   bool _loading = false;
   String? _error;
 
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
   Future<void> _submit({required bool signUp}) async {
     setState(() {
       _loading = true;
@@ -71,7 +108,9 @@ class _SignInScreenState extends State<SignInScreen> {
         await auth.signInWithPassword(email: _email.text.trim(), password: _password.text);
       }
     } on AuthException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Unexpected error: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -113,6 +152,58 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _index = 0;
+
+  static const _titles = [
+    'Upload Receipt',
+    'Alias Queue',
+    'Receipt History',
+    'Price Comparison',
+  ];
+
+  static const _screens = [
+    ReceiptUploadScreen(),
+    AliasMappingScreen(),
+    ReceiptHistoryScreen(),
+    PriceComparisonScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('GrocerlySri — ${_titles[_index]}'),
+        actions: [
+          IconButton(
+            onPressed: () => Supabase.instance.client.auth.signOut(),
+            icon: const Icon(Icons.logout),
+            tooltip: 'Sign out',
+          ),
+        ],
+      ),
+      body: _screens[_index],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.upload_file), label: 'Upload'),
+          NavigationDestination(icon: Icon(Icons.link), label: 'Aliases'),
+          NavigationDestination(icon: Icon(Icons.receipt_long), label: 'History'),
+          NavigationDestination(icon: Icon(Icons.compare_arrows), label: 'Prices'),
+        ],
       ),
     );
   }
