@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/alias_mapping_screen.dart';
+import 'screens/barcode_lookup_screen.dart';
 import 'screens/price_comparison_screen.dart';
 import 'screens/receipt_history_screen.dart';
 import 'screens/receipt_upload_screen.dart';
+import 'screens/staple_watch_screen.dart';
 
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const _supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
@@ -172,6 +174,8 @@ class _HomeShellState extends State<HomeShell> {
     'Alias Queue',
     'Receipt History',
     'Price Comparison',
+    'Barcode Lookup',
+    'Staple Alerts',
   ];
 
   static const _screens = [
@@ -179,6 +183,8 @@ class _HomeShellState extends State<HomeShell> {
     AliasMappingScreen(),
     ReceiptHistoryScreen(),
     PriceComparisonScreen(),
+    BarcodeLookupScreen(),
+    StapleWatchScreen(),
   ];
 
   @override
@@ -203,6 +209,8 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(icon: Icon(Icons.link), label: 'Aliases'),
           NavigationDestination(icon: Icon(Icons.receipt_long), label: 'History'),
           NavigationDestination(icon: Icon(Icons.compare_arrows), label: 'Prices'),
+          NavigationDestination(icon: Icon(Icons.qr_code_scanner), label: 'Scan'),
+          NavigationDestination(icon: Icon(Icons.notifications), label: 'Alerts'),
         ],
       ),
     );

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../services/offline_upload_queue.dart';
 
 class ReceiptUploadScreen extends StatefulWidget {
   const ReceiptUploadScreen({super.key});
@@ -73,8 +74,24 @@ class _ReceiptUploadScreenState extends State<ReceiptUploadScreen> {
       if (!mounted) return;
       setState(() => _status = 'Parsed: ${res.data}');
     } catch (e) {
+      final sanitized = _fileName!.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      final lower = sanitized.toLowerCase();
+      final contentType = lower.endsWith('.png')
+          ? 'image/png'
+          : lower.endsWith('.pdf')
+              ? 'application/pdf'
+              : 'image/jpeg';
+      OfflineUploadQueue.instance.enqueue(
+        QueuedReceipt(
+          fileName: sanitized,
+          bytes: _bytes!,
+          contentType: contentType,
+          queuedAt: DateTime.now(),
+          lastError: e.toString(),
+        ),
+      );
       if (!mounted) return;
-      setState(() => _status = 'Error: $e');
+      setState(() => _status = 'Queued for retry (${OfflineUploadQueue.instance.length} pending): $e');
     } finally {
       if (mounted) setState(() => _uploading = false);
     }

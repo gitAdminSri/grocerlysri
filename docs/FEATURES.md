@@ -22,10 +22,10 @@ This document tracks the planned features and implementation backlog for Grocerl
 
 | Feature | Status | Owner Area | Acceptance Criteria |
 | --- | --- | --- | --- |
-| Native camera receipt capture with auto-crop and offline upload retry queue | `pending` | `flutter` | Users can capture receipt photos on iOS/Android with automatic edge detection/crop; failed or offline uploads are queued locally and automatically retried when connectivity returns. |
-| In-aisle barcode scanning (`mobile_scanner`) compared against historical low prices | `pending` | `flutter`, `supabase` | Scanning a product barcode via `mobile_scanner` resolves the item and displays its current/historical lowest recorded price from `price_observations`. |
+| Native camera receipt capture with auto-crop and offline upload retry queue | `in-progress` | `flutter` | Users can capture receipt photos on iOS/Android with automatic edge detection/crop; failed or offline uploads are queued locally and automatically retried when connectivity returns. |
+| In-aisle barcode scanning (`mobile_scanner`) compared against historical low prices | `in-progress` | `flutter`, `supabase` | Scanning a product barcode via `mobile_scanner` resolves the item and displays its current/historical lowest recorded price from `price_observations`. |
 | Share Sheet / digital receipt PDF ingestion | `pending` | `flutter`, `edge-function` | Users can share digital receipt PDFs/images from other apps into GrocerlySri via OS Share Sheet, uploading to `grocerlysri-receipts` and triggering `parse-receipt`. |
-| Price-drop notifications for staples | `pending` | `flutter`, `supabase`, `edge-function` | Users can mark staple `canonical_products` to watch and receive push/local notifications when a new `price_observation` beats their target or historical low price. |
+| Price-drop notifications for staples | `in-progress` | `flutter`, `supabase`, `edge-function` | Users can mark staple `canonical_products` to watch and receive push/local notifications when a new `price_observation` beats their target or historical low price. |
 
 ---
 
