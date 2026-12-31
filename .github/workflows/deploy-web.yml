@@ -17,6 +17,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: grocerlysri
     steps:
       - uses: actions/checkout@v4
 
@@ -26,16 +29,17 @@ jobs:
 
       - run: flutter pub get
       - run: flutter analyze
+      - run: flutter test
 
       - run: |
           flutter build web --release \
-            --base-href "/<repo-name>/" \
+            --base-href "/${{ github.event.repository.name }}/" \
             --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="${{ secrets.SUPABASE_PUBLISHABLE_KEY }}"
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: grocerlysri/build/web
 
   deploy:
     needs: build
