@@ -99,38 +99,25 @@ class _ReceiptUploadScreenState extends State<ReceiptUploadScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final client = Supabase.instance.client;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('GrocerlySri — Upload Receipt'),
-        actions: [
-          IconButton(
-            onPressed: () => client.auth.signOut(),
-            icon: const Icon(Icons.logout),
-            tooltip: 'Sign out',
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ElevatedButton.icon(
+            onPressed: _uploading ? null : _pickFile,
+            icon: const Icon(Icons.upload_file),
+            label: Text(_fileName ?? 'Choose Receipt (JPG/PNG/PDF)'),
           ),
-        ],
-      ),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ElevatedButton.icon(
-              onPressed: _uploading ? null : _pickFile,
-              icon: const Icon(Icons.upload_file),
-              label: Text(_fileName ?? 'Choose Receipt (JPG/PNG/PDF)'),
-            ),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: (_bytes == null || _uploading) ? null : _uploadAndParse,
+            child: const Text('Upload Receipt'),
+          ),
+          if (_status != null) ...[
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: (_bytes == null || _uploading) ? null : _uploadAndParse,
-              child: const Text('Upload Receipt'),
-            ),
-            if (_status != null) ...[
-              const SizedBox(height: 16),
-              Text(_status!),
-            ],
+            Text(_status!),
           ],
-        ),
+        ],
       ),
     );
   }
