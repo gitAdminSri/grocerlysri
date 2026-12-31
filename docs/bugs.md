@@ -15,19 +15,19 @@ Tracked bugs and risks discovered by `grocerlysri-audit`.
 | ID | Severity | Status | Area | File / Location | Title |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `BUG-001` | Critical | `fixed` | Security / Edge Function | `supabase/functions/parse-receipt/index.ts:58-72` | Cross-user receipt read (IDOR) via unvalidated `storage_path` |
-| `BUG-002` | High | `open` | Edge Function | `supabase/functions/parse-receipt/index.ts:77-78` | Base64 stack overflow on large receipts (`String.fromCharCode(...bytes)`) |
-| `BUG-003` | High | `open` | Edge Function | `supabase/functions/parse-receipt/index.ts:144-153, 218-223` | Unchecked DB insert errors causing silent partial writes |
-| `BUG-004` | Medium | `open` | Upload / Edge Function | `grocerlysri/lib/screens/receipt_upload_screen.dart:45-50`, `supabase/functions/parse-receipt/index.ts:79` | Missing `contentType` option and unsanitized filename in Storage path |
-| `BUG-005` | Medium | `open` | Upload / Integration | `grocerlysri/lib/screens/receipt_upload_screen.dart:53-58` | `parse-receipt` Edge Function invocation is commented out |
-| `BUG-006` | Medium | `open` | Pricing / Schema | `supabase/functions/parse-receipt/index.ts:191-216`, `supabase/migrations/001_initial_schema.sql:53-79` | `unit` discarded (no normalization) and `observed_at` uses `now()` instead of `purchased_at` |
-| `BUG-007` | Medium | `open` | Stores / Schema | `supabase/functions/parse-receipt/index.ts:131-154`, `supabase/migrations/001_initial_schema.sql:2-8` | Store deduplication fragility (`maybeSingle` error + no unique constraint) |
-| `BUG-008` | Medium | `open` | Aliases / Schema | `supabase/functions/parse-receipt/index.ts:177-186`, `supabase/migrations/001_initial_schema.sql:18-26` | Alias matching misses global (`store_id IS NULL`) and case-variant aliases |
-| `BUG-009` | Medium | `open` | Edge Function / Reliability | `supabase/functions/parse-receipt/index.ts:127-128, 156-169` | No idempotency or Gemini JSON payload validation |
-| `BUG-010` | Medium | `open` | Auth / Config | `grocerlysri/lib/main.dart:5-13, 53-76` | Missing `--dart-define` empty check, `TextEditingController` leak, and broad error handling |
-| `BUG-011` | Medium | `open` | Upload / Lifecycle | `grocerlysri/lib/screens/receipt_upload_screen.dart:26-31, 51-60` | Missing `if (!mounted) return;` guards before `setState` after `await` |
-| `BUG-012` | Medium | `open` | Tests | `grocerlysri/test/widget_test.dart:13-29` | Stale default counter smoke test fails against `GrocerlySriApp` |
-| `BUG-013` | Low | `open` | Repo Hygiene | `lib/main.dart` | Stray 0-byte `lib/main.dart` outside Flutter app root (`grocerlysri/lib/main.dart`) |
-| `BUG-014` | Low | `open` | Edge Function / CORS | `supabase/functions/parse-receipt/index.ts:3-6, 42-47` | CORS omits `Access-Control-Allow-Methods` / uses `*`, and env vars use `!` assertions |
+| `BUG-002` | High | `fixed` | Edge Function | `supabase/functions/parse-receipt/index.ts:77-78` | Base64 stack overflow on large receipts (`String.fromCharCode(...bytes)`) |
+| `BUG-003` | High | `fixed` | Edge Function | `supabase/functions/parse-receipt/index.ts:144-153, 218-223` | Unchecked DB insert errors causing silent partial writes |
+| `BUG-004` | Medium | `fixed` | Upload / Edge Function | `grocerlysri/lib/screens/receipt_upload_screen.dart:45-50`, `supabase/functions/parse-receipt/index.ts:79` | Missing `contentType` option and unsanitized filename in Storage path |
+| `BUG-005` | Medium | `fixed` | Upload / Integration | `grocerlysri/lib/screens/receipt_upload_screen.dart:53-58` | `parse-receipt` Edge Function invocation is commented out |
+| `BUG-006` | Medium | `fixed` | Pricing / Schema | `supabase/functions/parse-receipt/index.ts:191-216`, `supabase/migrations/001_initial_schema.sql:53-79` | `unit` discarded (no normalization) and `observed_at` uses `now()` instead of `purchased_at` |
+| `BUG-007` | Medium | `fixed` | Stores / Schema | `supabase/functions/parse-receipt/index.ts:131-154`, `supabase/migrations/001_initial_schema.sql:2-8` | Store deduplication fragility (`maybeSingle` error + no unique constraint) |
+| `BUG-008` | Medium | `fixed` | Aliases / Schema | `supabase/functions/parse-receipt/index.ts:177-186`, `supabase/migrations/001_initial_schema.sql:18-26` | Alias matching misses global (`store_id IS NULL`) and case-variant aliases |
+| `BUG-009` | Medium | `fixed` | Edge Function / Reliability | `supabase/functions/parse-receipt/index.ts:127-128, 156-169` | No idempotency or Gemini JSON payload validation |
+| `BUG-010` | Medium | `fixed` | Auth / Config | `grocerlysri/lib/main.dart:5-13, 53-76` | Missing `--dart-define` empty check, `TextEditingController` leak, and broad error handling |
+| `BUG-011` | Medium | `fixed` | Upload / Lifecycle | `grocerlysri/lib/screens/receipt_upload_screen.dart:26-31, 51-60` | Missing `if (!mounted) return;` guards before `setState` after `await` |
+| `BUG-012` | Medium | `fixed` | Tests | `grocerlysri/test/widget_test.dart:13-29` | Stale default counter smoke test fails against `GrocerlySriApp` |
+| `BUG-013` | Low | `fixed` | Repo Hygiene | `lib/main.dart` | Stray 0-byte `lib/main.dart` outside Flutter app root (`grocerlysri/lib/main.dart`) |
+| `BUG-014` | Low | `fixed` | Edge Function / CORS | `supabase/functions/parse-receipt/index.ts:3-6, 42-47` | CORS omits `Access-Control-Allow-Methods` / uses `*`, and env vars use `!` assertions |
 | `BUG-015` | Low | `open` | Infra / DX | `supabase/migrations/001_initial_schema.sql:125-146`, `grocerlysri/web/index.html:20-43`, `.vscode/settings.json:3` | Manual bucket setup, template web metadata, and global Deno formatter setting |
 
 ---

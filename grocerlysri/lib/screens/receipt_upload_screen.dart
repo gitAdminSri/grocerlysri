@@ -24,6 +24,7 @@ class _ReceiptUploadScreenState extends State<ReceiptUploadScreen> {
     if (file == null) return;
 
     final bytes = await file.readAsBytes();
+    if (!mounted) return;
     setState(() {
       _bytes = bytes;
       _fileName = file.name;
@@ -42,14 +43,25 @@ class _ReceiptUploadScreenState extends State<ReceiptUploadScreen> {
     });
 
     try {
-      final safeName = '${DateTime.now().millisecondsSinceEpoch}_$_fileName';
+      final sanitized = _fileName!.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      final safeName = '${DateTime.now().millisecondsSinceEpoch}_$sanitized';
       final storagePath = '${user.id}/$safeName';
+      final lower = sanitized.toLowerCase();
+      final contentType = lower.endsWith('.png')
+          ? 'image/png'
+          : lower.endsWith('.pdf')
+              ? 'application/pdf'
+              : 'image/jpeg';
 
       await client.storage
           .from('grocerlysri-receipts')
-          .uploadBinary(storagePath, _bytes!);
-      
-      final res = await Supabase.instance.client.functions.invoke(
+          .uploadBinary(
+            storagePath,
+            _bytes!,
+            fileOptions: FileOptions(contentType: contentType),
+          );
+
+      final res = await client.functions.invoke(
         'parse-receipt',
         body: {'storage_path': storagePath},
       );
@@ -58,14 +70,10 @@ class _ReceiptUploadScreenState extends State<ReceiptUploadScreen> {
         throw Exception('parse-receipt failed (${res.status}): ${res.data}');
       }
 
+      if (!mounted) return;
       setState(() => _status = 'Parsed: ${res.data}');
-      // Uncomment once parse-receipt Edge Function is deployed:
-      // final res = await client.functions.invoke(
-      //   'parse-receipt',
-      //   body: {'storage_path': storagePath},
-      // );
-      // setState(() => _status = 'Parsed: ${res.data}');
     } catch (e) {
+      if (!mounted) return;
       setState(() => _status = 'Error: $e');
     } finally {
       if (mounted) setState(() => _uploading = false);

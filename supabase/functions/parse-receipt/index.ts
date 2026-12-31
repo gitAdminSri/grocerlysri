@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
 interface ParsedLineItem {
@@ -39,12 +40,19 @@ Deno.serve(async (req) => {
       });
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const geminiApiKey = Deno.env.get("GEMINI_API_KEY")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
+    if (!supabaseUrl || !serviceRoleKey || !anonKey || !geminiApiKey) {
+      return new Response(JSON.stringify({ error: "Server configuration missing" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Verify caller identity using their JWT
-    const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
     });
     const { data: { user }, error: userError } = await userClient.auth.getUser();
@@ -77,6 +85,29 @@ Deno.serve(async (req) => {
 
     const admin = createClient(supabaseUrl, serviceRoleKey);
 
+    // Idempotency check: return existing parsed receipt for this user + storage_path
+    const { data: existingReceipts, error: existingErr } = await admin
+      .from("receipts")
+      .select("id, store_id")
+      .eq("user_id", user.id)
+      .eq("image_url", storage_path)
+      .eq("ocr_status", "parsed")
+      .limit(1);
+
+    if (existingErr) {
+      throw new Error(`Idempotency check failed: ${existingErr.message}`);
+    }
+    if (existingReceipts && existingReceipts.length > 0) {
+      return new Response(
+        JSON.stringify({
+          receipt_id: existingReceipts[0].id,
+          store_id: existingReceipts[0].store_id,
+          idempotent: true,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     // 1. Download receipt image from private bucket
     const { data: fileBlob, error: downloadError } = await admin.storage
       .from("grocerlysri-receipts")
@@ -87,7 +118,16 @@ Deno.serve(async (req) => {
     }
 
     const bytes = new Uint8Array(await fileBlob.arrayBuffer());
-    const mimeType = fileBlob.type || "image/jpeg";
+    const ext = storage_path.split(".").pop()?.toLowerCase();
+    const fallbackMime = ext === "png"
+      ? "image/png"
+      : ext === "pdf"
+      ? "application/pdf"
+      : "image/jpeg";
+    const mimeType =
+      fileBlob.type && fileBlob.type !== "application/octet-stream"
+        ? fileBlob.type
+        : fallbackMime;
 
     let binary = "";
     const chunkSize = 0x8000; // 32KB
@@ -144,23 +184,35 @@ Rules: Use exact abbreviated item text as printed. Exclude tax/subtotal/payment 
 
     const geminiJson = await geminiRes.json();
     const rawText = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
-    const parsed: ParsedReceipt = JSON.parse(rawText);
+    let parsed: ParsedReceipt;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      throw new Error("Gemini returned invalid JSON");
+    }
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.items)) {
+      throw new Error("Gemini JSON missing required items array");
+    }
 
     // 3. Resolve store_id (use passed ID or create/match by name + zip)
     let resolvedStoreId: string | null = store_id ?? null;
     if (!resolvedStoreId && parsed.store_name) {
       const zip = parsed.zip_code ?? "00000";
-      const { data: existingStore } = await admin
+      const { data: existingStores, error: storeLookupError } = await admin
         .from("stores")
         .select("id")
         .ilike("name", parsed.store_name)
         .eq("zip_code", zip)
-        .maybeSingle();
+        .limit(1);
 
-      if (existingStore) {
-        resolvedStoreId = existingStore.id;
+      if (storeLookupError) {
+        throw new Error(`Store lookup failed: ${storeLookupError.message}`);
+      }
+
+      if (existingStores && existingStores.length > 0) {
+        resolvedStoreId = existingStores[0].id;
       } else {
-        const { data: newStore } = await admin
+        const { data: newStore, error: storeInsertError } = await admin
           .from("stores")
           .insert({
             name: parsed.store_name,
@@ -169,9 +221,14 @@ Rules: Use exact abbreviated item text as printed. Exclude tax/subtotal/payment 
           })
           .select("id")
           .single();
-        resolvedStoreId = newStore?.id ?? null;
+        if (storeInsertError || !newStore) {
+          throw new Error(`Store insert failed: ${storeInsertError?.message}`);
+        }
+        resolvedStoreId = newStore.id;
       }
     }
+
+    const purchasedAt = parsed.purchased_at ?? new Date().toISOString().slice(0, 10);
 
     // 4. Insert receipt header
     const { data: receipt, error: receiptError } = await admin
@@ -179,7 +236,7 @@ Rules: Use exact abbreviated item text as printed. Exclude tax/subtotal/payment 
       .insert({
         user_id: user.id,
         store_id: resolvedStoreId,
-        purchased_at: parsed.purchased_at ?? new Date().toISOString().slice(0, 10),
+        purchased_at: purchasedAt,
         subtotal: parsed.subtotal,
         tax_amount: parsed.tax_amount ?? 0,
         total_amount: parsed.total_amount ?? 0,
@@ -193,17 +250,25 @@ Rules: Use exact abbreviated item text as printed. Exclude tax/subtotal/payment 
       throw new Error(`Receipt insert failed: ${receiptError?.message}`);
     }
 
-    // 5. Match aliases & insert receipt_items + price_observations
+    // 5. Match aliases (store-specific + global) & insert receipt_items + price_observations
     const aliasMap = new Map<string, { canonical_product_id: string; default_unit_size: number | null }>();
-    if (resolvedStoreId) {
-      const { data: aliases } = await admin
-        .from("product_aliases")
-        .select("raw_receipt_text, canonical_product_id, default_unit_size")
-        .eq("store_id", resolvedStoreId);
+    const aliasQuery = admin
+      .from("product_aliases")
+      .select("store_id, raw_receipt_text, canonical_product_id, default_unit_size");
+    const { data: aliases, error: aliasError } = resolvedStoreId
+      ? await aliasQuery.or(`store_id.eq.${resolvedStoreId},store_id.is.null`)
+      : await aliasQuery.is("store_id", null);
 
-      for (const a of aliases ?? []) {
-        aliasMap.set(a.raw_receipt_text.trim().toUpperCase(), a);
-      }
+    if (aliasError) {
+      throw new Error(`Alias lookup failed: ${aliasError.message}`);
+    }
+
+    // Apply global aliases first, then let store-specific aliases override
+    for (const a of (aliases ?? []).filter((x) => x.store_id === null)) {
+      aliasMap.set(a.raw_receipt_text.trim().toUpperCase(), a);
+    }
+    for (const a of (aliases ?? []).filter((x) => x.store_id !== null)) {
+      aliasMap.set(a.raw_receipt_text.trim().toUpperCase(), a);
     }
 
     const itemsToInsert = [];
@@ -237,15 +302,24 @@ Rules: Use exact abbreviated item text as printed. Exclude tax/subtotal/payment 
           source: "receipt",
           source_receipt_id: receipt.id,
           is_promo: Boolean(item.is_promo),
+          observed_at: `${purchasedAt}T12:00:00Z`,
         });
       }
     }
 
     if (itemsToInsert.length > 0) {
-      await admin.from("receipt_items").insert(itemsToInsert);
+      const { error: itemsError } = await admin.from("receipt_items").insert(itemsToInsert);
+      if (itemsError) {
+        await admin.from("receipts").update({ ocr_status: "failed" }).eq("id", receipt.id);
+        throw new Error(`Receipt items insert failed: ${itemsError.message}`);
+      }
     }
     if (observationsToInsert.length > 0) {
-      await admin.from("price_observations").insert(observationsToInsert);
+      const { error: obsError } = await admin.from("price_observations").insert(observationsToInsert);
+      if (obsError) {
+        await admin.from("receipts").update({ ocr_status: "failed" }).eq("id", receipt.id);
+        throw new Error(`Price observations insert failed: ${obsError.message}`);
+      }
     }
 
     return new Response(
