@@ -3,9 +3,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/alias_mapping_screen.dart';
 import 'screens/barcode_lookup_screen.dart';
 import 'screens/basket_optimizer_screen.dart';
+import 'screens/pantry_screen.dart';
 import 'screens/price_comparison_screen.dart';
 import 'screens/receipt_history_screen.dart';
 import 'screens/receipt_upload_screen.dart';
+import 'screens/shopping_list_screen.dart';
 import 'screens/staple_watch_screen.dart';
 
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
@@ -255,6 +257,8 @@ class _HomeShellState extends State<HomeShell> {
     'Barcode Lookup',
     'Staple Alerts',
     'Where to Buy',
+    'Shopping List',
+    'Pantry',
   ];
 
   static const _screens = [
@@ -265,6 +269,8 @@ class _HomeShellState extends State<HomeShell> {
     BarcodeLookupScreen(),
     StapleWatchScreen(),
     BasketOptimizerScreen(),
+    ShoppingListScreen(),
+    PantryScreen(),
   ];
 
   @override
@@ -292,6 +298,8 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(icon: Icon(Icons.qr_code_scanner), label: 'Scan'),
           NavigationDestination(icon: Icon(Icons.notifications), label: 'Alerts'),
           NavigationDestination(icon: Icon(Icons.shopping_basket), label: 'Basket'),
+          NavigationDestination(icon: Icon(Icons.checklist), label: 'List'),
+          NavigationDestination(icon: Icon(Icons.kitchen), label: 'Pantry'),
         ],
       ),
     );

@@ -36,3 +36,33 @@ This document tracks the planned features and implementation backlog for Grocerl
 | Official store APIs (where available) and weekly flyer ingestion alongside ZIP-scoped `price_observations` | `done` | `edge-function`, `ml-ocr`, `supabase` | Scheduled/triggered ingestion pipelines normalize official store API feeds and weekly flyer OCR data into ZIP-scoped `price_observations` with source attribution. |
 | Single-store optimal basket calculator (with missing-item flags) | `done` | `flutter`, `supabase` | Given a shopping list, calculates total basket cost per store using ZIP-scoped prices, ranks the cheapest single store, and clearly flags any missing/unpriced items. |
 | Split-basket recommender with minimum savings threshold and optional distance/drive-time weighting | `done` | `flutter`, `edge-function` | Computes multi-store split-basket recommendations only when savings exceed a user-configured minimum threshold, optionally factoring in store distance/drive-time penalties. |
+
+
+---
+
+## Phase 4 - Smart Shopping Lists & Household Collaboration
+
+| Feature | Status | Owner Area | Acceptance Criteria |
+| --- | --- | --- | --- |
+| Interactive shopping list with aisle/category grouping and check-off | `done` | `flutter`, `supabase` | Users can create and manage shopping lists, group items by `canonical_products.category`, and check off items in-store with persisted state. |
+| Household / family shared lists and receipt pool | `done` | `flutter`, `supabase` | Users can create a household, invite members, and share shopping lists, staple watches, and receipt history via household-scoped RLS policies. |
+| Pantry & inventory tracking with low-stock and expiry alerts | `done` | `flutter`, `supabase` | Purchased receipt items can be added to a pantry inventory with quantity and expiry dates; low-stock or expiring items can be added to the shopping list in one tap. |
+
+---
+
+## Phase 5 - Budgeting, Spend Analytics & Loyalty
+
+| Feature | Status | Owner Area | Acceptance Criteria |
+| --- | --- | --- | --- |
+| Monthly grocery budget and category/store spend dashboard | `pending` | `flutter`, `supabase` | Users can set a monthly grocery budget and view spend breakdowns by store, category, and week alongside estimated savings from optimal/promo picks. |
+| Per-product price-history charts and shrinkflation alerts | `pending` | `flutter`, `supabase` | Product detail view renders historical `unit_price` trends from `price_observations` and flags when `unit_size` decreases without a proportional price drop. |
+| Store loyalty card & digital coupon wallet | `pending` | `flutter` | Users can save store loyalty card barcodes/numbers for quick checkout scanning and apply store-specific coupon discounts in the basket optimizer. |
+
+---
+
+## Phase 6 - AI Meal Planning & Smart Replenishment
+
+| Feature | Status | Owner Area | Acceptance Criteria |
+| --- | --- | --- | --- |
+| Weekly meal planner & recipe-to-shopping-list importer | `pending` | `flutter`, `edge-function` | Users can plan weekly meals, parse recipe ingredient lists, subtract items already in pantry inventory, and push missing ingredients to the active shopping list. |
+| Predictive restock cadence ("Running Low" suggestions) | `pending` | `flutter`, `supabase` | Computes average purchase intervals per `canonical_product` from `receipt_items` and surfaces one-tap restock suggestions when a staple is due. |
