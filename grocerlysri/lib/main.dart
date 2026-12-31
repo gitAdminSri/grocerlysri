@@ -88,27 +88,53 @@ class SignInScreen extends StatefulWidget {
 class _SignInScreenState extends State<SignInScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _confirmPassword = TextEditingController();
+  bool _isSignUp = false;
   bool _loading = false;
   String? _error;
+  String? _info;
 
   @override
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _confirmPassword.dispose();
     super.dispose();
   }
 
-  Future<void> _submit({required bool signUp}) async {
+  Future<void> _submit() async {
+    final email = _email.text.trim();
+    final password = _password.text;
+
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _error = 'Please enter a valid email address.');
+      return;
+    }
+    if (password.length < 6) {
+      setState(() => _error = 'Password must be at least 6 characters.');
+      return;
+    }
+    if (_isSignUp && password != _confirmPassword.text) {
+      setState(() => _error = 'Passwords do not match.');
+      return;
+    }
+
     setState(() {
       _loading = true;
       _error = null;
+      _info = null;
     });
     try {
       final auth = Supabase.instance.client.auth;
-      if (signUp) {
-        await auth.signUp(email: _email.text.trim(), password: _password.text);
+      if (_isSignUp) {
+        final res = await auth.signUp(email: email, password: password);
+        if (mounted && res.session == null && res.user != null) {
+          setState(() {
+            _info = 'Account created! Check $email to confirm your address, then sign in.';
+          });
+        }
       } else {
-        await auth.signInWithPassword(email: _email.text.trim(), password: _password.text);
+        await auth.signInWithPassword(email: email, password: password);
       }
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -122,7 +148,9 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('GrocerlySri — Sign In')),
+      appBar: AppBar(
+        title: Text(_isSignUp ? 'GrocerlySri — Create Account' : 'GrocerlySri — Sign In'),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
@@ -131,25 +159,51 @@ class _SignInScreenState extends State<SignInScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: _email, decoration: const InputDecoration(labelText: 'Email')),
+                TextField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'Email'),
+                ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _password,
                   obscureText: true,
                   decoration: const InputDecoration(labelText: 'Password'),
                 ),
+                if (_isSignUp) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _confirmPassword,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: 'Confirm Password'),
+                  ),
+                ],
                 if (_error != null) ...[
                   const SizedBox(height: 12),
                   Text(_error!, style: const TextStyle(color: Colors.red)),
                 ],
+                if (_info != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_info!, style: const TextStyle(color: Colors.green)),
+                ],
                 const SizedBox(height: 20),
                 ElevatedButton(
-                  onPressed: _loading ? null : () => _submit(signUp: false),
-                  child: const Text('Sign In'),
+                  onPressed: _loading ? null : _submit,
+                  child: Text(_isSignUp ? 'Create Account' : 'Sign In'),
                 ),
                 TextButton(
-                  onPressed: _loading ? null : () => _submit(signUp: true),
-                  child: const Text('Create Account'),
+                  onPressed: _loading
+                      ? null
+                      : () => setState(() {
+                            _isSignUp = !_isSignUp;
+                            _error = null;
+                            _info = null;
+                          }),
+                  child: Text(
+                    _isSignUp
+                        ? 'Already have an account? Sign In'
+                        : 'Create Account',
+                  ),
                 ),
               ],
             ),
